@@ -16,6 +16,12 @@ PROFILES = {
     "Generic (ST,GS,+001.250kg)": {"regex": _GENERIC, "reverse": False},
     "Plain number (1.250 kg)":    {"regex": r"(?P<w>\d+(?:\.\d+)?)\s*(?P<u>kg|g|t)?", "reverse": False},
     "Yaohua reversed '=' frame":  {"regex": r"=(?P<w>\d+(?:\.\d+)?)", "reverse": True},
+    # XK3190-A9 PC output: STX, sign + six weight digits + decimal-place digit,
+    # two checksum characters, ETX. Checksum is ignored after frame boundaries.
+    "Yaohua XK3190-A9 (PC/RS232)": {"regex": r"(?P<w>[+-]\d{6})(?P<dp>[0-4])", "reverse": False},
+    # Named presets use the common ASCII-number parser; select the exact baud
+    # and regex from the indicator manual when its output differs.
+    "TMA / EKW / A12 / A6 / D2008 (customize if needed)": {"regex": _GENERIC, "reverse": False},
     "Custom (regex below)":       {"regex": None, "reverse": False},
 }
 
@@ -36,6 +42,9 @@ def parse_frame(text, regex, reverse=False, default_unit="kg"):
     except ValueError:
         return None
     unit = (m.groupdict().get("u") or default_unit).lower()
+    dp = m.groupdict().get("dp")
+    if dp is not None:
+        val /= 10 ** int(dp)
     if unit == "g":
         val /= 1000.0
     elif unit == "t":
@@ -150,14 +159,30 @@ class ScaleReader:
         if not serial:
             self.error = "pyserial not installed"; return
         buf = b""
+        a9 = self.regex == PROFILES["Yaohua XK3190-A9 (PC/RS232)"]["regex"]
         while not self._stop.is_set():
             try:
                 with serial.Serial(port, baud, bytesize=8, parity="N", stopbits=1, timeout=0.2) as ser:
                     self.connected, self.error = True, ""
                     while not self._stop.is_set():
                         buf += ser.read(64)
-                        parts = re.split(rb"[\r\n]+", buf)
-                        buf = parts.pop()
+                        if a9:
+                            # A9 PC protocol is STX ... ETX, with no CR/LF.
+                            parts = []
+                            while True:
+                                start = buf.find(b"\x02")
+                                if start < 0:
+                                    buf = buf[-1:]
+                                    break
+                                end = buf.find(b"\x03", start + 1)
+                                if end < 0:
+                                    buf = buf[start:]
+                                    break
+                                parts.append(buf[start + 1:end])
+                                buf = buf[end + 1:]
+                        else:
+                            parts = re.split(rb"[\r\n]+", buf)
+                            buf = parts.pop()
                         if len(buf) > 256:
                             buf = b""
                         for p in parts:
