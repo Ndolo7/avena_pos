@@ -445,7 +445,7 @@ class App(tk.Tk):
                    "mode": tk.StringVar(value=g("mode")), "regex": tk.StringVar(value=g("custom_regex")), "rev": tk.IntVar(value=int(g("reverse") or 0))}
         self.portcb = ttk.Combobox(r1, textvariable=self.tv["port"], width=10); self.portcb.pack(side="left")
         ttk.Button(r1, text="Refresh ports", command=self.refresh_ports).pack(side="left", padx=3)
-        ttk.Combobox(r1, textvariable=self.tv["baud"], values=["1200", "2400", "4800", "9600", "19200"], width=7).pack(side="left", padx=3)
+        ttk.Combobox(r1, textvariable=self.tv["baud"], values=["150", "300", "600", "1200", "2400", "4800", "9600", "19200", "38400", "57600", "115200"], width=9).pack(side="left", padx=3)
         ttk.Combobox(r1, textvariable=self.tv["profile"], values=list(PROFILES), width=28, state="readonly").pack(side="left", padx=3)
         ttk.Combobox(r1, textvariable=self.tv["mode"], values=["continuous", "button"], width=11, state="readonly").pack(side="left", padx=3)
         r2 = ttk.Frame(f); r2.pack(fill="x", padx=8)
