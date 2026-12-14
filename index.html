@@ -52,7 +52,7 @@ pre{font:13px/1.3 Consolas,monospace;background:#f8fafc;border:1px solid var(--b
  <div class="demo bar" id="demoBar" hidden><b>Demo scale:</b> <span id="demoBtns"></span></div>
 </div>
 <section id="sell" class="sell"><div>
-  <div class="bar"><input id="scan" placeholder="Scan barcode or type PLU + Enter" style="width:260px"><button id="manBtn" onclick="toggleManual()" hidden>✎ Type weight</button><span class="sp"></span><span class="mut" id="sellHint"></span></div>
+  <div class="bar"><input id="scan" placeholder="Scan barcode or type PLU + Enter" style="width:310px"><button id="manBtn" onclick="toggleManual()" hidden>✎ Type weight</button><span class="sp"></span><span class="mut" id="sellHint"></span></div>
   <div class="grid" id="grid"></div></div>
  <div class="card"><h3>Current bill</h3>
   <table><thead><tr><th>Item</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Total</th><th></th></tr></thead><tbody id="cart"></tbody></table>
@@ -92,13 +92,13 @@ pre{font:13px/1.3 Consolas,monospace;background:#f8fafc;border:1px solid var(--b
   <div class="row"><label>Typed weights</label><select id="bMan"><option value="0">Not allowed – weight must come from the scale</option><option value="1">Allowed (logged in audit)</option></select></div>
   <div class="bar"><button class="pri" onclick="saveBiz()">Save</button></div></div>
  <div class="card adm"><h3>Scale connection (RS-232)</h3>
-  <div class="row"><label>COM port</label><select id="cPort"></select></div><div class="row"><label>Baud rate</label><select id="cBaud"><option>1200</option><option>2400</option><option>4800</option><option>9600</option><option>19200</option></select></div>
+  <div class="row"><label>COM port</label><select id="cPort"></select></div><div class="row"><label>Baud rate</label><input id="cBaud" type="number" min="50" max="1000000" step="1" list="baudRates"><datalist id="baudRates"><option value="150"><option value="300"><option value="600"><option value="1200"><option value="2400"><option value="4800"><option value="9600"><option value="19200"><option value="38400"><option value="57600"><option value="115200"></datalist></div>
   <div class="row"><label>Scale format</label><select id="cProf"></select></div>
   <div class="row"><label>Custom regex</label><input id="cRx" placeholder="(?P&lt;w&gt;\d+\.\d+)"></div>
   <div class="row"><label>Unit if not sent</label><select id="cUnit"><option>kg</option><option>g</option><option>t</option></select></div>
   <div class="row"><label>Stable within (kg)</label><input id="cTol" type="number" step="any"></div>
   <div class="row"><label>How is weight taken?</label><select id="cMode"><option value="continuous">Automatic – wait until the weight is stable</option><option value="button">Scale PRINT button sends the weight</option></select></div>
-  <p class="hint">Automatic: the app watches the readings and locks the weight once the platter settles. PRINT button: the weight is taken only when the operator presses PRINT on the indicator (set the indicator to print on demand). Stable tolerance: small (0.002) for shop scales, larger (5–20) for truck scales.</p>
+  <p class="hint">Set baud rate and output mode to match the indicator. For Yaohua XK3190-A9, the manual lists 600, 1200, 2400, 4800, or 9600 baud; configure PC communication for continuous output (tF 0) and use the RS232 PC pins. Stable tolerance: small (0.002) for shop scales, larger (5–20) for truck scales.</p>
   <div class="bar"><button class="pri" onclick="connect()">Save &amp; connect</button><button onclick="api('/api/scale/demo',{}).then(()=>toast('Demo scale on'))">Use demo scale</button><button onclick="loadSettings()">Refresh ports</button></div>
   <pre id="raw" style="height:130px"></pre></div>
  <div class="card adm" id="wbCard"><h3>Weighbridge tickets</h3>
@@ -221,7 +221,7 @@ async function rcpPrint(){const r=await api('/api/print',{id:lastSale});toast(r.
 function browserPrint(t){const f=document.createElement('iframe');f.style.cssText='position:absolute;width:0;height:0;border:0';document.body.appendChild(f);f.contentDocument.write(`<pre style="font:12px monospace">${esc(t)}</pre>`);f.contentDocument.close();f.contentWindow.focus();f.contentWindow.print();setTimeout(()=>f.remove(),3000)}
 // ---------- weighbridge ----------
 async function loadWB(){$('#wFT').value=wbSel?$('#wFT').value:(cfg.first_weigh||'gross');const [o,d]=await Promise.all([api('/api/tickets/open'),api(`/api/tickets?from=${today()}&to=${today()}`)]);
- $('#wOpen').innerHTML=o.length?o.map(t=>`<tr class="pick${wbSel==t.id?' on':''}" onclick="wbPick(${t.id})"><td><b>${esc(t.vehicle)}</b><br><span class="mut">${esc(t.customer)}</span></td><td>${t.first_type==='gross'?'Gross':'Tare'} ${fw(t.first_kg)}</td><td class="mut">${tt(t.first_ts)}</td></tr>`).join(''):'<tr><td class="mut">No vehicles waiting</td></tr>';
+ $('#wOpen').innerHTML=o.length?o.map(t=>`<tr class="pick${wbSel==t.id?' on':''}" onclick="wbPick(${t.id})"><td><b>${esc(t.vehicle)}</b><br><span class="mut">${esc(t.customer)}</span></td><td>${t.first_type==='gross'?'Gross':'Tare'} ${fw(t.first_kg)}</td><td class="mut">${tt(t.first_ts)}</td>${lvl()>=2?`<td class="r"><button class="dng" onclick="event.stopPropagation();cancelWait(${t.id})">Cancel</button></td>`:''}</tr>`).join(''):'<tr><td class="mut">No vehicles waiting</td></tr>';
  $('#vehList').innerHTML=o.map(t=>`<option value="${esc(t.vehicle)}">`).join('');
  $('#wDone').innerHTML=d.filter(t=>t.status!=='open').map(t=>`<tr style="${t.status==='void'?'opacity:.45;text-decoration:line-through':''}"><td>${esc(t.ticket_no)}</td><td>${esc(t.vehicle)}</td><td class="r">${t.net_kg!=null?fw(t.net_kg):''}</td><td class="r"><button onclick="showTicket(${t.id})">View</button></td></tr>`).join('')||'<tr><td class="mut">None yet today</td></tr>'}
 const WF=['wVeh','wTr','wCus','wDrv','wPro','wDst','wRem','wFT'];
@@ -231,9 +231,10 @@ function wbClear(){wbSel=null;WF.forEach(f=>{$('#'+f).disabled=false;if(f!=='wFT
 async function vehInfo(){const v=$('#wVeh').value.trim();$('#wUse').checked=false;if(!v){$('#wUse').disabled=true;return}const r=await api('/api/vehicle?no='+encodeURIComponent(v));
  $('#wStored').textContent=r.info?`${fw(r.info.tare_kg)} (${dd(r.info.updated)})`:'none yet – first double weighing will store it';$('#wUse').disabled=!r.info}
 async function wbAction(){let r;
- if(wbSel){r=await api('/api/ticket/close',{id:wbSel})}
+ if(wbSel){r=await api('/api/ticket/close',{id:wbSel,remarks:$('#wRem').value})}
  else{const g=id=>$('#'+id).value;r=await api('/api/ticket/open',{vehicle:g('wVeh'),trailer:g('wTr'),customer:g('wCus'),driver:g('wDrv'),product:g('wPro'),destination:g('wDst'),remarks:g('wRem'),first_type:g('wFT'),stored_tare:$('#wUse').checked})}
  if(r.error)return toast(r.error);wbClear();if(r.status==='done')showTicket(r.id);else toast('First weight saved: '+fw(r.first_kg)+' – '+r.vehicle)}
+async function cancelWait(id){if(await yes('Cancel this truck? It will not get a ticket.')){await api('/api/ticket/void',{id});if(wbSel===id)wbClear();else loadWB()}}
 async function showTicket(id){const t=await api('/api/ticket?id='+id);$('#tkF').srcdoc=ticketDoc(t);$('#tkD').showModal()}
 function ticketDoc(t){const k=x=>Number(x).toLocaleString('en-US',{minimumFractionDigits:dec(),maximumFractionDigits:dec()})+' kg',g=t.first_type==='gross',single=(t.wmode||'').startsWith('Single');
  const r1=[g?'First Weigh (Gross)':'First Weigh (Tare)',tt(t.first_ts),t.first_kg],r2=[(g?'Second Weigh (Tare':'Second Weigh (Gross')+(single?' – stored)':')'),single?'stored':tt(t.second_ts),t.second_kg];
@@ -272,7 +273,7 @@ async function loadReport(){const f=$('#rFrom'),t=$('#rTo');if(!f.value)f.value=
   $('#rprod').innerHTML='<tr><th>Product</th><th class="r">Qty</th><th class="r">Revenue</th></tr>'+r.report.products.map(p=>`<tr><td>${esc(p.name)}</td><td class="r">${p.unit_type=='kg'?fw(p.qty):p.qty}</td><td class="r">${money(p.revenue)}</td></tr>`).join('');
   $('#ratt').innerHTML=r.report.attendants.map(a=>`<tr><td>${esc(a.username||'—')}</td><td class="r">${a.n} sales</td><td class="r">${money(a.total)}</td></tr>`).join('');
   $('#rsales').innerHTML='<tr><th>#</th><th>Time</th><th class="r">Total</th><th></th></tr>'+r.sales.map(s=>`<tr style="${s.voided?'opacity:.45;text-decoration:line-through':''}"><td>${s.id}</td><td>${s.ts.slice(5,16)}</td><td class="r">${money(s.total)}</td><td class="r"><button onclick="viewRcpt(${s.id})">Receipt</button>${s.voided?'':` <button class="dng" onclick="voidSale(${s.id})">Void</button>`}</td></tr>`).join('')}
- if(hasW()){const r=await api('/api/tickets/report?'+q);$('#wstats').innerHTML=[['Tickets completed',r.totals.n],['Total net weight',(r.totals.net/1000).toLocaleString('en-US',{maximumFractionDigits:2})+' t'],['',fw(r.totals.net)]].map(([a,b])=>`<div class="stat"><span class="mut">${a}</span><b>${b}</b></div>`).join('');
+ if(hasW()){const r=await api('/api/tickets/report?'+q);$('#wstats').innerHTML=[['Tickets completed',r.totals.n],['Total net weight',(r.totals.net/1000).toLocaleString('en-US',{maximumFractionDigits:2})+' t'],['Total net (in kg)',fw(r.totals.net)]].map(([a,b])=>`<div class="stat"><span class="mut">${a}</span><b>${b}</b></div>`).join('');
   $('#wprod').innerHTML='<tr><th>Product</th><th class="r">Trips</th><th class="r">Net</th></tr>'+r.by_product.map(p=>`<tr><td>${esc(p.product)}</td><td class="r">${p.n}</td><td class="r">${fw(p.net)}</td></tr>`).join('');
   $('#wtix').innerHTML='<tr><th>Ticket</th><th>Vehicle</th><th class="r">Net</th><th></th></tr>'+r.tickets.map(t=>`<tr style="${t.status==='void'?'opacity:.45;text-decoration:line-through':''}"><td>${esc(t.ticket_no)}</td><td>${esc(t.vehicle)}</td><td class="r">${t.net_kg!=null?fw(t.net_kg):'open'}</td><td class="r">${t.status==='done'?`<button onclick="showTicket(${t.id})">View</button> <button class="dng" onclick="voidTicket(${t.id})">Void</button>`:''}</td></tr>`).join('')}}
 async function viewRcpt(id){lastSale=id;$('#rcpH').textContent='Sale #'+id;$('#rcpT').textContent=(await api('/api/receipt?id='+id)).text;$('#rcpD').showModal()}
