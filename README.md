@@ -15,6 +15,8 @@ Runs as a desktop window or in a browser. Data: %APPDATA%\AvenaPOS\avena_pos.db
 
 ## Settings (Administrator)
 - Decimal places (0-3) and show weights in kg or tonnes.
+- Scale connection: choose the COM port, the indicator's baud rate (including 150 and 600), and its output format. The Yaohua XK3190-A9 profile reads its STX/ETX framed PC output; the manual's PC serial baud choices are 600, 1200, 2400, 4800, and 9600. Set its communication method to continuous (tF 0) and connect to the RS232 PC output, not the scoreboard pins.
+- Other indicators can use the generic or custom-regex profile. TMA, EKW, A12, A6, and D2008 are model families, not one common serial protocol; confirm each unit's baud, framing (data bits/parity/stop bits), output mode, and sample data with its manual before configuring it. The app currently assumes 8 data bits, no parity, and 1 stop bit.
 - How the weight is taken: Automatic (waits until stable) or Scale PRINT button.
 - Stable tolerance: ~0.002 kg for shop scales, 5-20 kg for truck scales.
 - Weighbridge: ticket prefix, indicator model, first-weighing default, logo.
