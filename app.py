@@ -23,7 +23,7 @@ demo, sessions = False, {}
 LEVEL = {"operator": 1, "manager": 2, "admin": 3}
 CFG_KEYS = ["shop_name", "shop_address", "biz_mode", "decimals", "display_unit", "mode", "scale_unit", "stable_tol", "allow_manual",
             "first_weigh", "ticket_prefix", "indicator", "logo", "receipt_width", "auto_print"]
-ADMIN_KEYS = CFG_KEYS[2:11] + ["logo", "port", "baud", "profile", "custom_regex", "reverse"]
+ADMIN_KEYS = CFG_KEYS[2:12] + ["logo", "port", "baud", "profile", "custom_regex", "reverse"]
 MANAGER_KEYS = ["shop_name", "shop_address", "printer", "receipt_width", "auto_print"]
 MIN = {"/api/scale": 1, "/api/take": 1, "/api/products": 1, "/api/sale": 1, "/api/receipt": 1, "/api/print": 1, "/api/ticket/open": 1,
        "/api/ticket/close": 1, "/api/tickets/open": 1, "/api/ticket": 1, "/api/tickets": 1, "/api/vehicle": 1, "/api/scale/sim": 1,
@@ -274,7 +274,10 @@ def handle(p, q, b, user, tok):
         tid = db.create_ticket({**f, "vehicle": veh}, ft, w, user["username"], db.get("indicator"), db.get("ticket_prefix") or "WB-", stored)
         return tk(tid)
     if p == "/api/ticket/close":
-        db.close_ticket(int(b["id"]), take_weight()); return tk(b["id"])
+        db.close_ticket(int(b["id"]), take_weight())
+        if b.get("remarks") is not None:
+            db.x("UPDATE tickets SET remarks=? WHERE id=?", (str(b["remarks"]).strip(), int(b["id"])))
+        return tk(b["id"])
     if p == "/api/tickets/open":
         return db.open_tickets()
     if p == "/api/ticket":
