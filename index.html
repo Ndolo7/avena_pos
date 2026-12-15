@@ -61,12 +61,12 @@ pre{font:13px/1.3 Consolas,monospace;background:#f8fafc;border:1px solid var(--b
 </section>
 <section id="wb" hidden><div class="two">
  <div class="card"><h3 id="wbT">New weighing</h3>
-  <div class="row"><label>Vehicle No</label><input id="wVeh" list="vehList" style="text-transform:uppercase" onchange="vehInfo()"></div>
+  <div class="row"><label>Vehicle No</label><input id="wVeh" list="vehList" autocomplete="off" placeholder="Type or choose a saved vehicle" style="text-transform:uppercase" onchange="vehInfo()"></div>
   <div class="row"><label>Trailer No</label><input id="wTr"></div><div class="row"><label>Customer</label><input id="wCus"></div>
   <div class="row"><label>Driver</label><input id="wDrv"></div><div class="row"><label>Product</label><input id="wPro" list="proList"></div>
   <div class="row"><label>Destination</label><input id="wDst"></div><div class="row"><label>Remarks</label><input id="wRem"></div>
   <div class="row"><label>First weighing</label><select id="wFT"><option value="gross">Loaded vehicle – Gross first</option><option value="tare">Empty vehicle – Tare first</option></select></div>
-  <div class="row"><label>Stored tare</label><span id="wStored" class="mut" style="flex:1">–</span><label style="width:auto"><input type="checkbox" id="wUse" style="width:auto;flex:none" disabled> use it (single weighing)</label></div>
+  <div class="row"><label>Stored tare</label><span id="wStored" class="mut" style="flex:1">–</span><label style="width:auto"><input type="checkbox" id="wUse" style="width:auto;flex:none" disabled onchange="updateWbActionLabel()"> use saved tare (single weighing)</label></div>
   <div class="bar"><button class="pri" id="wGo" style="font-size:18px;padding:12px 24px" onclick="wbAction()">Capture first weight</button><button onclick="wbClear()">Clear</button></div></div>
  <div><div class="card"><h3>Waiting for second weighing</h3><table id="wOpen"></table></div>
  <div class="card"><h3>Today's tickets</h3><table id="wDone"></table></div></div></div>
@@ -220,16 +220,18 @@ async function confirmPay(){const t=total(),c=parseFloat($('#pCash').value)||0,r
 async function rcpPrint(){const r=await api('/api/print',{id:lastSale});toast(r.printed?'Sent to printer':'Printer: '+(r.print_error||'not set up – use browser print'))}
 function browserPrint(t){const f=document.createElement('iframe');f.style.cssText='position:absolute;width:0;height:0;border:0';document.body.appendChild(f);f.contentDocument.write(`<pre style="font:12px monospace">${esc(t)}</pre>`);f.contentDocument.close();f.contentWindow.focus();f.contentWindow.print();setTimeout(()=>f.remove(),3000)}
 // ---------- weighbridge ----------
-async function loadWB(){$('#wFT').value=wbSel?$('#wFT').value:(cfg.first_weigh||'gross');const [o,d]=await Promise.all([api('/api/tickets/open'),api(`/api/tickets?from=${today()}&to=${today()}`)]);
+async function loadWB(){$('#wFT').value=wbSel?$('#wFT').value:(cfg.first_weigh||'gross');const [o,d,vehicles]=await Promise.all([api('/api/tickets/open'),api(`/api/tickets?from=${today()}&to=${today()}`),api('/api/vehicles')]);
  $('#wOpen').innerHTML=o.length?o.map(t=>`<tr class="pick${wbSel==t.id?' on':''}" onclick="wbPick(${t.id})"><td><b>${esc(t.vehicle)}</b><br><span class="mut">${esc(t.customer)}</span></td><td>${t.first_type==='gross'?'Gross':'Tare'} ${fw(t.first_kg)}</td><td class="mut">${tt(t.first_ts)}</td>${lvl()>=2?`<td class="r"><button class="dng" onclick="event.stopPropagation();cancelWait(${t.id})">Cancel</button></td>`:''}</tr>`).join(''):'<tr><td class="mut">No vehicles waiting</td></tr>';
- $('#vehList').innerHTML=o.map(t=>`<option value="${esc(t.vehicle)}">`).join('');
+ $('#vehList').innerHTML=vehicles.map(v=>`<option value="${esc(v.vehicle)}">Tare: ${fw(v.tare_kg)} kg</option>`).join('');
  $('#wDone').innerHTML=d.filter(t=>t.status!=='open').map(t=>`<tr style="${t.status==='void'?'opacity:.45;text-decoration:line-through':''}"><td>${esc(t.ticket_no)}</td><td>${esc(t.vehicle)}</td><td class="r">${t.net_kg!=null?fw(t.net_kg):''}</td><td class="r"><button onclick="showTicket(${t.id})">View</button></td></tr>`).join('')||'<tr><td class="mut">None yet today</td></tr>'}
 const WF=['wVeh','wTr','wCus','wDrv','wPro','wDst','wRem','wFT'];
 function wbPick(id){api('/api/ticket?id='+id).then(t=>{if(wbSel===id)return wbClear();wbSel=id;[t.vehicle,t.trailer,t.customer,t.driver,t.product,t.destination,t.remarks,t.first_type].forEach((v,i)=>$('#'+WF[i]).value=v||'');
- WF.slice(0,7).forEach(f=>$('#'+f).disabled=f!=='wRem'&&true);$('#wFT').disabled=true;$('#wUse').disabled=true;$('#wUse').checked=false;$('#wbT').textContent='Second weighing – '+t.vehicle;$('#wGo').textContent='Capture second weight & finish';loadWB()})}
-function wbClear(){wbSel=null;WF.forEach(f=>{$('#'+f).disabled=false;if(f!=='wFT')$('#'+f).value=''});$('#wFT').disabled=false;$('#wFT').value=cfg.first_weigh||'gross';$('#wStored').textContent='–';$('#wUse').checked=false;$('#wUse').disabled=true;$('#wbT').textContent='New weighing';$('#wGo').textContent='Capture first weight';loadWB()}
-async function vehInfo(){const v=$('#wVeh').value.trim();$('#wUse').checked=false;if(!v){$('#wUse').disabled=true;return}const r=await api('/api/vehicle?no='+encodeURIComponent(v));
- $('#wStored').textContent=r.info?`${fw(r.info.tare_kg)} (${dd(r.info.updated)})`:'none yet – first double weighing will store it';$('#wUse').disabled=!r.info}
+ WF.slice(0,7).forEach(f=>$('#'+f).disabled=f!=='wRem'&&true);$('#wFT').disabled=true;$('#wUse').disabled=true;$('#wUse').checked=false;$('#wbT').textContent='Second weighing – '+t.vehicle;updateWbActionLabel();loadWB()})}
+function updateWbActionLabel(){const single=!wbSel&&$('#wUse').checked;$('#wGo').textContent=wbSel?'Capture second weight & finish':single?'Capture loaded weight & finish ticket':'Capture first weight'}
+function wbClear(){wbSel=null;WF.forEach(f=>{$('#'+f).disabled=false;if(f!=='wFT')$('#'+f).value=''});$('#wFT').disabled=false;$('#wFT').value=cfg.first_weigh||'gross';$('#wStored').textContent='–';$('#wUse').checked=false;$('#wUse').disabled=true;$('#wbT').textContent='New weighing';updateWbActionLabel();loadWB()}
+async function vehInfo(){const v=$('#wVeh').value.trim();$('#wUse').checked=false;if(!v){$('#wStored').textContent='–';$('#wUse').disabled=true;updateWbActionLabel();return}const r=await api('/api/vehicle?no='+encodeURIComponent(v));
+ if($('#wVeh').value.trim().toUpperCase().replace(/\s+/g,'')!==v.toUpperCase().replace(/\s+/g,''))return;
+ $('#wStored').textContent=r.info?`${fw(r.info.tare_kg)} (${dd(r.info.updated)})`:'No saved tare – complete a double weighing first';$('#wUse').disabled=!r.info;updateWbActionLabel()}
 async function wbAction(){let r;
  if(wbSel){r=await api('/api/ticket/close',{id:wbSel,remarks:$('#wRem').value})}
  else{const g=id=>$('#'+id).value;r=await api('/api/ticket/open',{vehicle:g('wVeh'),trailer:g('wTr'),customer:g('wCus'),driver:g('wDrv'),product:g('wPro'),destination:g('wDst'),remarks:g('wRem'),first_type:g('wFT'),stored_tare:$('#wUse').checked})}

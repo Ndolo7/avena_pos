@@ -258,6 +258,8 @@ def handle(p, q, b, user, tok):
         return db.stock_rows(q["day"])
 
     # --- weighbridge ---
+    if p == "/api/vehicles":
+        return db.vehicles_with_tare()
     if p == "/api/vehicle":
         return {"info": db.vehicle_info(q.get("no", ""))}
     if p == "/api/ticket/open":

@@ -184,6 +184,9 @@ class DB:
         r = self.q("SELECT tare_kg, updated FROM vehicles WHERE vehicle=?", (self.vkey(vehicle),))
         return dict(r[0]) if r else None
 
+    def vehicles_with_tare(self):
+        return [dict(r) for r in self.q("SELECT vehicle, tare_kg, updated FROM vehicles ORDER BY vehicle COLLATE NOCASE")]
+
     def create_ticket(self, f, first_type, first_kg, operator, indicator, prefix, stored_tare=None):
         if stored_tare is not None:
             self._calc("gross", first_kg, stored_tare)  # validate before saving anything
