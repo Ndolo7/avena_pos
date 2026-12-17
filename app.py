@@ -3,18 +3,13 @@
    python app.py --browser  -> browser only
    python app.py --host 0.0.0.0  -> also open from other devices on the same Wi-Fi/LAN
 """
-import argparse, csv, hashlib, hmac, io, json, os, secrets, socket, sys, threading, time, webbrowser
+import argparse, csv, json, os, secrets, socket, sys, threading, time, webbrowser
 from http.cookies import SimpleCookie
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 from db import DB, data_dir
 from scale import ScaleReader, PROFILES, list_serial_ports, autodetect_port
 import licensing, receipt
-
-try:
-    import segno
-except ImportError:
-    segno = None
 
 BASE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
 LICFILE = os.path.join(data_dir(), "license.key")
@@ -120,23 +115,12 @@ def do_print(sid):
         return {"printed": False, "print_error": str(e)}
 
 
-def verify_code(t):
-    if not db.get("ticket_secret"):
-        db.put("ticket_secret", secrets.token_hex(16))
-    return hmac.new(db.get("ticket_secret").encode(), f"{t['ticket_no']}|{t['net_kg']}".encode(), hashlib.sha256).hexdigest()[:8].upper()
-
-
 def tk(tid):
     t = db.ticket(int(tid))
     if not t:
         raise ValueError("Ticket not found")
     if t["status"] == "done":
-        t["verify"] = verify_code(t)
         t["qr"] = ""
-        if segno:
-            buf = io.BytesIO()
-            segno.make(f"{t['ticket_no']}|{t['vehicle']}|{t['net_kg']:g}kg|{t['first_ts'][:10]}|{t['verify']}", error="m").save(buf, kind="svg", xmldecl=False, nl=False, scale=3, border=1)
-            t["qr"] = buf.getvalue().decode()
     return t
 
 

@@ -238,7 +238,7 @@ async function wbAction(){let r;
  if(r.error)return toast(r.error);wbClear();if(r.status==='done')showTicket(r.id);else toast('First weight saved: '+fw(r.first_kg)+' – '+r.vehicle)}
 async function cancelWait(id){if(await yes('Cancel this truck? It will not get a ticket.')){await api('/api/ticket/void',{id});if(wbSel===id)wbClear();else loadWB()}}
 async function showTicket(id){const t=await api('/api/ticket?id='+id);$('#tkF').srcdoc=ticketDoc(t);$('#tkD').showModal()}
-function ticketDoc(t){const k=x=>Number(x).toLocaleString('en-US',{minimumFractionDigits:dec(),maximumFractionDigits:dec()})+' kg',g=t.first_type==='gross',single=(t.wmode||'').startsWith('Single');
+function ticketDoc(t){const k=x=>Number(x).toLocaleString('en-US',{minimumFractionDigits:dec(),maximumFractionDigits:dec()})+' kg',g=t.first_type==='gross',single=(t.wmode||'').startsWith('Single'),paper=cfg.receipt_width==48?'80mm':'58mm';
  const r1=[g?'First Weigh (Gross)':'First Weigh (Tare)',tt(t.first_ts),t.first_kg],r2=[(g?'Second Weigh (Tare':'Second Weigh (Gross')+(single?' – stored)':')'),single?'stored':tt(t.second_ts),t.second_kg];
  const row=(a,b)=>`<div class="r"><span>${a}</span><span>:</span><span>${esc(b)||'&nbsp;'}</span></div>`;
  return `<html><head><meta charset="utf-8"><style>@page{size:A5;margin:8mm}body{font:15px "Segoe UI",Arial,sans-serif;margin:0;padding:10px;color:#111}
@@ -249,8 +249,23 @@ function ticketDoc(t){const k=x=>Number(x).toLocaleString('en-US',{minimumFracti
  .h{background:#1737a0;color:#fff;text-align:center;font-weight:800;border-radius:8px 8px 0 0;margin-top:8px;padding:3px}
  table{width:100%;border-collapse:collapse;border:2px solid #1737a0}th{background:#cfdcf7}th,td{border:1px solid #1737a0;padding:4px 8px;text-align:center}td:first-child{text-align:left}td:last-child{font-weight:800}
  .net{display:flex;background:#cfdcf7;border:2px solid #1737a0;border-top:0}.net div{flex:1;padding:8px 12px}.net b{font:800 28px Arial;color:#1737a0}.net .v{text-align:center;border-left:2px solid #1737a0}.net .v b{color:#000;font-size:30px}
- .sig{display:flex;gap:30px;margin-top:22px;align-items:flex-end}.sig div{flex:1;border-top:1px solid #000;text-align:center;font-size:12px;padding-top:3px}.qr{width:84px;flex:none!important;border:0!important}.qr svg{width:84px;height:84px}
- .ft{background:#1737a0;color:#fff;text-align:center;font-style:italic;border-radius:0 0 12px 12px;padding:5px;margin-top:10px;font-size:17px}</style></head><body>
+ .sig{display:flex;gap:30px;margin-top:22px;align-items:flex-end}.sig div{flex:1;border-top:1px solid #000;text-align:center;font-size:12px;padding-top:3px}
+ .ft{background:#1737a0;color:#fff;text-align:center;font-style:italic;border-radius:0 0 12px 12px;padding:5px;margin-top:10px;font-size:17px}
+ @media print{
+  @page{size:${paper} auto;margin:2mm}
+  html,body{width:calc(${paper} - 4mm)!important;margin:0!important;padding:0!important;font:10px Arial,sans-serif!important;color:#000!important}
+  body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .top{gap:5px;padding-bottom:3px;border-bottom-width:2px}.top img{max-height:32px}.top b{font-size:12px}.top small{font-size:9px}
+  .title{font-size:16px;margin:5px 0;padding:4px;border-radius:4px}
+  .meta{display:block;margin-bottom:4px}.tn{font-size:15px}.dt{display:inline-block;font-size:10px;margin-top:3px;border-width:1px;border-radius:4px;padding:3px 6px}
+  .r{grid-template-columns:85px 8px 1fr;font-size:10px;padding:1px 0;overflow-wrap:anywhere}
+  .h{font-size:11px;border-radius:4px 4px 0 0;margin-top:5px;padding:3px}
+  table{font-size:9px;border-width:1px;table-layout:fixed}th,td{padding:3px 2px;border-width:1px;overflow-wrap:anywhere}th:first-child{width:45%}th:nth-child(2){width:23%}th:nth-child(3){width:32%}
+  .net{border-width:1px}.net div{padding:5px 4px}.net b{font-size:13px}.net .v{border-left-width:1px}.net .v b{font-size:16px}
+  .sig{gap:8px;margin-top:12px;align-items:flex-end}.sig div{font-size:8px;padding-top:3px;overflow-wrap:anywhere}
+  .ft{font-size:11px;border-radius:0 0 4px 4px;padding:4px;margin-top:6px}
+  .top,.meta,.r,.h,table,.net,.sig,.ft{break-inside:avoid;page-break-inside:avoid}
+ }</style></head><body>
  <div class="top">${cfg.logo?`<img src="${cfg.logo}">`:''}<div><b>${esc(cfg.shop_name||cfg.company)}</b><small>${esc(cfg.shop_address)}</small></div></div>
  <div class="title">WEIGHBRIDGE TICKET</div>
  <div class="meta"><div><div class="tn">Ticket No : ${esc(t.ticket_no)}</div></div><div class="dt">Date : ${dd(t.first_ts)}<br>Time : ${tt(t.first_ts)}</div></div>
@@ -259,7 +274,7 @@ function ticketDoc(t){const k=x=>Number(x).toLocaleString('en-US',{minimumFracti
  <table><tr><th>Description</th><th>Time</th><th>Weight (kg)</th></tr><tr><td>${r1[0]}</td><td>${r1[1]}</td><td>${k(r1[2])}</td></tr><tr><td>${r2[0]}</td><td>${r2[1]}</td><td>${t.second_kg!=null?k(r2[2]):''}</td></tr></table>
  <div class="net"><div><b>NET WEIGHT</b></div><div class="v"><b>${t.net_kg!=null?k(t.net_kg):'—'}</b><br>${t.net_kg!=null?'('+(t.net_kg/1000).toFixed(2)+' Tonnes)':''}</div></div>
  <div style="margin-top:8px">${row('Weighing Mode',t.wmode||'')}${row('Indicator',t.indicator)}${row('Operator',t.operator)}${row('Remarks',t.remarks)}</div>
- <div class="sig"><div>Weighbridge Operator<br><br>Signature</div><div>Customer / Driver<br><br>Signature</div><div class="qr">${t.qr||''}<small style="font-size:9px">${t.verify?'Verify: '+t.verify:''}</small></div></div>
+ <div class="sig"><div>Weighbridge Operator<br><br>Signature</div><div>Customer / Driver<br><br>Signature</div></div>
  <div class="ft">Thank you for your business!</div></body></html>`}
 // ---------- products / stock ----------
 function editProd(id){editId=id;const p=products.find(x=>x.id==id)||{plu:'',barcode:'',name:'',unit_type:'kg',price:''};$('#pTitle').textContent=id?'Edit product':'Add product';$('#pPlu').value=p.plu;$('#pBar').value=p.barcode||'';$('#pName').value=p.name;$('#pType').value=p.unit_type;$('#pPrice').value=p.price}
